@@ -7,7 +7,9 @@ import '../services/api_service.dart';
 import 'quick_sms_screen.dart';
 
 class SmsLogsScreen extends StatefulWidget {
-  const SmsLogsScreen({super.key});
+  const SmsLogsScreen({super.key, this.onQuickSms});
+
+  final VoidCallback? onQuickSms;
 
   @override
   State<SmsLogsScreen> createState() => _SmsLogsScreenState();
@@ -802,6 +804,10 @@ class _SmsLogsScreenState extends State<SmsLogsScreen> {
       floatingActionButton: FloatingActionButton.extended(
         heroTag: 'sms_logs_quick_sms_fab',
         onPressed: () {
+          if (widget.onQuickSms != null) {
+            widget.onQuickSms!();
+            return;
+          }
           Navigator.push(
             context,
             MaterialPageRoute(builder: (context) => const QuickSmsScreen()),

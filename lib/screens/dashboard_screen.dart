@@ -8,7 +8,9 @@ import '../services/api_service.dart';
 import 'quick_sms_screen.dart';
 
 class DashboardScreen extends StatefulWidget {
-  const DashboardScreen({super.key});
+  const DashboardScreen({super.key, this.onQuickSms});
+
+  final VoidCallback? onQuickSms;
 
   @override
   State<DashboardScreen> createState() => _DashboardScreenState();
@@ -280,26 +282,54 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     : RefreshIndicator(
                         onRefresh: () async => _applyDateFilter(_selectedFilter),
                         color: AppConstants.primaryColor,
-                        child: ListView(
-                          padding: const EdgeInsets.all(20.0),
-                          children: [
-                            _buildKpiCards(),
-                            const SizedBox(height: 24),
-                            _buildCarrierVolumeProgress(),
-                            const SizedBox(height: 24),
-                            _buildHourlyTrendChart(),
-                            const SizedBox(height: 24),
-                            _buildRecentDispatches(),
-                            const SizedBox(height: 40),
-                          ],
+                        child: LayoutBuilder(
+                          builder: (context, constraints) {
+                            final isDesktop = constraints.maxWidth >= 900;
+                            return ListView(
+                              padding: EdgeInsets.symmetric(
+                                horizontal: isDesktop ? 32 : 20,
+                                vertical: 20,
+                              ),
+                              children: [
+                                _buildKpiCards(isDesktop: isDesktop),
+                                const SizedBox(height: 24),
+                                if (isDesktop)
+                                  Row(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Expanded(child: _buildCarrierVolumeProgress()),
+                                      const SizedBox(width: 24),
+                                      Expanded(flex: 2, child: _buildHourlyTrendChart()),
+                                    ],
+                                  )
+                                else ...[
+                                  _buildCarrierVolumeProgress(),
+                                  const SizedBox(height: 24),
+                                  _buildHourlyTrendChart(),
+                                ],
+                                const SizedBox(height: 24),
+                                _buildRecentDispatches(),
+                                const SizedBox(height: 40),
+                              ],
+                            );
+                          },
                         ),
                       ),
           ),
         ],
       ),
-      floatingActionButton: FloatingActionButton.extended(
+      floatingActionButton: FloatingActionButton(
         heroTag: 'dashboard_quick_sms_fab',
+        isExtended: true,
+        tooltip:  'Quick SMS',
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(32),
+        ),
         onPressed: () {
+          if (widget.onQuickSms != null) {
+            widget.onQuickSms!();
+            return;
+          }
           Navigator.push(
             context,
             MaterialPageRoute(builder: (context) => const QuickSmsScreen()),
@@ -307,13 +337,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
         },
         backgroundColor: AppConstants.primaryColor,
         foregroundColor: Colors.white,
-        icon: const HugeIcon(icon: HugeIcons.strokeRoundedTelegram, color: Colors.white, size: 20),
-        label: Text('Quick SMS', style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.bold)),
+        child: const HugeIcon(icon: HugeIcons.strokeRoundedTelegram, color: Colors.white, size: 20) ,
+        // icon: const HugeIcon(icon: HugeIcons.strokeRoundedTelegram, color: Colors.white, size: 20),
+        // label: Text('Quick', style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.bold)),
       ),
     );
   }
 
-  Widget _buildKpiCards() {
+  Widget _buildKpiCards({required bool isDesktop}) {
     final map = _statsData!.containsKey('data') && _statsData!['data'] is Map
         ? _statsData!['data'] as Map<String, dynamic>
         : _statsData!;
@@ -336,13 +367,16 @@ class _DashboardScreenState extends State<DashboardScreen> {
           ),
         ),
         const SizedBox(height: 12),
-        GridView.count(
-          crossAxisCount: 2,
+        GridView(
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
-          crossAxisSpacing: 16,
-          mainAxisSpacing: 16,
-          childAspectRatio: 1.4,
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: isDesktop ? 4 : 2,
+            crossAxisSpacing: 16,
+            mainAxisSpacing: 16,
+            childAspectRatio: 1.4,
+            mainAxisExtent: isDesktop ? 128 : null,
+          ),
           children: [
             _kpiCard('Total Sent', _formatNumber(totalSent), Icons.send_rounded, AppConstants.primaryColor),
             _kpiCard('Delivered', _formatNumber(delivered), Icons.check_circle_outline_rounded, const Color(0xFF16A34A)),
